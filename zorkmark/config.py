@@ -18,6 +18,9 @@ MODEL_NAME = os.getenv("MODEL_NAME", "anthropic/claude-3-haiku")
 # Logfire configuration (optional)
 LOGFIRE_TOKEN = os.getenv("LOGFIRE_TOKEN")
 
+# GitHub token for Gist sharing (optional)
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
+
 # Path constants
 PROJECT_ROOT = Path(__file__).parent.parent
 GAME_FILE = PROJECT_ROOT / "zork1.z3"

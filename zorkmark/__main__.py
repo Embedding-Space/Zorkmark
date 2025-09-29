@@ -11,7 +11,8 @@ import logfire
 
 from .agent import create_agent
 from .game import get_game
-from .config import LOGFIRE_TOKEN
+from .gist_publisher import GistPublisher
+from .config import LOGFIRE_TOKEN, MODEL_NAME, GITHUB_TOKEN
 
 
 def signal_handler(sig: int, frame: Any) -> None:
@@ -63,6 +64,13 @@ def main() -> None:
         game = get_game()
         agent = create_agent()
 
+        # Initialize Gist publisher if we have a GitHub token
+        publisher = None
+        if GITHUB_TOKEN:
+            print("Setting up live transcript...")
+            publisher = GistPublisher()
+            publisher.initialize_gist(MODEL_NAME)
+
         print("Starting game...\n")
 
         # Get the initial game text as our starting prompt
@@ -72,9 +80,11 @@ def main() -> None:
 
         # Keep conversation history
         message_history = []
+        turn_number = 0
 
         # Main game loop
         while True:
+            turn_number += 1
             print("\n=== AI TURN ===\n")
 
             # Give the game output to the model as the user prompt
@@ -88,8 +98,10 @@ def main() -> None:
 
             # Show the model's thinking (if you want to see it)
             thinking_match = re.search(r'<thinking>(.*?)</thinking>', model_output, re.DOTALL)
+            thinking_text = ""
             if thinking_match:
-                print(f"[Thinking]: {thinking_match.group(1).strip()}")
+                thinking_text = thinking_match.group(1).strip()
+                print(f"[Thinking]: {thinking_text}")
 
             # Strip thinking tags to get just the command
             command = strip_thinking_tags(model_output)
@@ -107,13 +119,21 @@ def main() -> None:
             game_output = game.send_command(command)
             print(game_output)
 
+            # Update the Gist if we have a publisher
+            if publisher:
+                publisher.add_turn(turn_number, thinking_text, command, game_output)
+
             # Update message history for next turn
             message_history = result.all_messages()
 
     except KeyboardInterrupt:
         print("\n\nZorkmark session ended.")
+        if publisher:
+            publisher.end_game()
     except Exception as e:
         print(f"\nError: {e}")
+        if publisher:
+            publisher.end_game()
         sys.exit(1)
 
 
