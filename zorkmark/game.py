@@ -13,11 +13,9 @@ class ZorkGame:
         self.frotz = Frotz(str(GAME_FILE), interpreter=DFROTZ_PATH)
         # Get the initial game text properly using get_intro()
         intro = self.frotz.get_intro()
-        print(f"[DEBUG] Intro from get_intro(): {repr(intro)}")
 
         # If get_intro() returns empty, fall back to sending "look"
         if not intro:
-            print("[DEBUG] get_intro() returned empty, using 'look' command")
             room, description = self.frotz.do_command("look")
             if room and description:
                 self.initial_text = f"{room}\n{description}"

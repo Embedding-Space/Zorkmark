@@ -44,7 +44,7 @@ def main() -> None:
     print("🏰 Zorkmark: AI Playing Zork I")
     print("Press Ctrl-C to exit\n")
 
-    # Configure Logfire if token is available
+    # Configure Logfire if token is available (silently)
     if LOGFIRE_TOKEN:
         print("Configuring Logfire observability...")
         logfire.configure(
@@ -55,8 +55,6 @@ def main() -> None:
         logfire.instrument_pydantic_ai()
         logfire.instrument_httpx()  # For API calls
         print("Logfire instrumentation enabled.")
-    else:
-        print("No Logfire token provided - running without observability.")
 
     try:
         # Initialize game and agent
@@ -67,15 +65,13 @@ def main() -> None:
         # Initialize Gist publisher if we have a GitHub token
         publisher = None
         if GITHUB_TOKEN:
-            print("Setting up live transcript...")
             publisher = GistPublisher()
-            publisher.initialize_gist(MODEL_NAME)
+            gist_url = publisher.initialize_gist(MODEL_NAME)
 
         print("Starting game...\n")
 
         # Get the initial game text as our starting prompt
         game_output = game.initial_text
-        print("=== GAME START ===")
         print(game_output)
 
         # Keep conversation history
@@ -85,39 +81,31 @@ def main() -> None:
         # Main game loop
         while True:
             turn_number += 1
-            print("\n=== AI TURN ===\n")
-
             # Give the game output to the model as the user prompt
             result = agent.run_sync(game_output, message_history=message_history)
 
             # Get the model's full output as a string
             model_output = result.output
 
-            # Debug: Show the FULL model output
-            print(f"\n[DEBUG] Full model output: {repr(model_output)}")
-
-            # Show the model's thinking (if you want to see it)
+            # Extract and print just the thinking part
             thinking_match = re.search(r'<thinking>(.*?)</thinking>', model_output, re.DOTALL)
             thinking_text = ""
             if thinking_match:
                 thinking_text = thinking_match.group(1).strip()
-                print(f"[Thinking]: {thinking_text}")
+                print(f"<thinking>\n{thinking_text}\n</thinking>")
 
             # Strip thinking tags to get just the command
             command = strip_thinking_tags(model_output)
 
             if not command:
-                print("\n[Model provided no command]")
+                print("\n[Game ended - no command provided]")
                 break
-
-            # Debug: Show exactly what we're sending (including any hidden characters)
-            print(f"[DEBUG] Command after stripping: {repr(command)}")
-            print(f"[DEBUG] Command has newlines: {chr(10) in command}")
 
             # Execute the command against the actual game
             print(f"\n>{command}")
             game_output = game.send_command(command)
             print(game_output)
+            print()  # Extra newline for readability
 
             # Update the Gist if we have a publisher
             if publisher:
