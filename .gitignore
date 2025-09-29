@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Files we don't have the rights to distribute
+zork1*
+
+# Environment variables
+.env

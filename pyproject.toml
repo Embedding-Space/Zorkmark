@@ -1,0 +1,12 @@
+[project]
+name = "zorkmark"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "logfire>=4.10.0",
+    "pydantic-ai>=1.0.10",
+    "pyfrotz>=0.1.5",
+    "python-dotenv>=1.1.1",
+]
